@@ -1,0 +1,86 @@
+// ExamVerse PostgreSQL Database Schema via Prisma ORM
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum ResultStatus {
+  PASS
+  FAIL
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  regdNo    String?
+  createdAt DateTime @default(now())
+
+  createdExams Exam[]
+  results      Result[]
+
+  @@map("users")
+}
+
+model Exam {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  subject      String   @default("Computer Science")
+  duration     Int
+  passingScore Int      @default(60)
+  totalMarks   Int      @default(0)
+  createdById  String
+  createdBy    User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  questions Question[]
+  results   Result[]
+
+  @@map("exams")
+}
+
+model Question {
+  id            String  @id @default(uuid())
+  examId        String
+  exam          Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question      String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption String
+  marks         Int     @default(10)
+  explanation   String?
+
+  @@map("questions")
+}
+
+model Result {
+  id               String       @id @default(uuid())
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examId           String
+  exam             Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  examTitle        String
+  score            Int
+  totalMarks       Int
+  percentage       Int
+  status           ResultStatus
+  timeTakenSeconds Int          @default(0)
+  answersJson      Json
+  submittedAt      DateTime     @default(now())
+
+  @@map("results")
+}
